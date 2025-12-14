@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital Locker</title>
+  <style>
+    @font-face {
+      font-family: 'BahnschriftSemiBoldCondensed';
+      src: local('Bahnschrift SemiBold Condensed'), local('Bahnschrift');
+    }
+
+    body {
+      font-family: 'BahnschriftSemiBoldCondensed', 'Bahnschrift', Arial, sans-serif;
+      min-height: 100vh;
+      margin: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      transition: background-image 1.2s ease-in-out;
+    }
+
+    /* Mobile optimization */
+    @media (max-width: 600px) {
+      body {
+        background-attachment: scroll;
+      }
+
+      .locker {
+        width: 92%;
+        padding: 18px;
+        border-radius: 12px;
+      }
+
+      h2 {
+        font-size: 1.3rem;
+      }
+
+      h3 {
+        font-size: 1.1rem;
+      }
+
+      input, button {
+        font-size: 15px;
+        padding: 12px;
+      }
+    }
+
+    .locker {
+      background: rgba(40, 40, 40, 0.65);
+      padding: 25px;
+      border-radius: 14px;
+      width: 380px;
+      box-shadow: 0 0 25px rgba(0,0,0,0.75);
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    input, button {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 10px;
+      font-size: 16px;
+      border-radius: 6px;
+      border: none;
+      font-family: inherit;
+    }
+
+    button {
+      background: rgba(200,200,200,0.85);
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:hover { background: rgba(220,220,220,0.95); }
+
+    .status { min-height: 22px; }
+
+    .vault {
+      display: none;
+      background: rgba(30,30,30,0.6);
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 10px;
+      text-align: left;
+    }
+
+    .file {
+      background: rgba(70,70,70,0.6);
+      padding: 6px;
+      border-radius: 5px;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+<div class="locker">
+  <h2>🔐 Digital Locker</h2>
+
+  <div id="login">
+    <input type="password" id="pin" placeholder="Enter 6-digit PIN" maxlength="6" />
+    <button onclick="unlock()">Unlock</button>
+    <button onclick="forgotPIN()">Forgot PIN?</button>
+    <div class="status" id="status"></div>
+  </div>
+
+  <div class="vault" id="vault">
+    <h3>📂 Secure Vault</h3>
+    <button onclick="changePIN()">🔑 Change PIN</button>
+    <input type="file" id="fileInput" />
+    <button onclick="saveFile()">Save File</button>
+    <div id="fileList"></div>
+    <button onclick="lock()">Lock Locker</button>
+  </div>
+</div>
+
+<script>
+  // --------- BACKGROUND SLIDESHOW ---------
+  const backgrounds = [
+    'f1_car.jpeg.jpg.jpg',
+    'f1.jpeg.jpg',
+    'mclaren_mcl34.jpeg.jpg',
+    'mercedes_f1.jpeg.jpg',
+    'hamilton_in_ferrari.jpeg.jpg',
+    'f1_alpine.jpeg.jpg',
+    'alfa_romeo_f1.jpeg.jpg'
+  ];
+
+  let bgIndex = 0;
+  function changeBackground() {
+    document.body.style.backgroundImage = `url('${backgrounds[bgIndex]}')`;
+    bgIndex = (bgIndex + 1) % backgrounds.length;
+  }
+
+  changeBackground();
+  setInterval(changeBackground, 4000);
+
+
+  // --------- LOCKER LOGIC ---------
+  let correctPIN = localStorage.getItem("lockerPIN") || "123456";
+  let attempts = 0;
+
+  const securityQA = {
+    q1: "What is your favorite car?",
+    a1: "rolls royce",
+    q2: "Who is your favorite person?",
+    a2: "god"
+  };
+
+  function unlock() {
+    const pin = document.getElementById("pin").value;
+    const status = document.getElementById("status");
+
+    if (pin === correctPIN) {
+      status.innerHTML = "✅ Access Granted";
+      status.style.color = "#9dffcf";
+      document.getElementById("login").style.display = "none";
+      document.getElementById("vault").style.display = "block";
+      loadFiles();
+      attempts = 0;
+    } else {
+      attempts++;
+      status.innerHTML = "❌ Wrong PIN";
+      status.style.color = "#ffb3b3";
+      if (attempts >= 3) {
+        status.innerHTML = "🚨 Locker Locked (Refresh Page)";
+      }
+    }
+    document.getElementById("pin").value = "";
+  }
+
+  function lock() {
+    document.getElementById("vault").style.display = "none";
+    document.getElementById("login").style.display = "block";
+    document.getElementById("status").innerHTML = "";
+  }
+
+  function forgotPIN() {
+    const a1 = prompt(securityQA.q1);
+    if (!a1 || a1.toLowerCase() !== securityQA.a1) return alert("Wrong answer");
+
+    const a2 = prompt(securityQA.q2);
+    if (!a2 || a2.toLowerCase() !== securityQA.a2) return alert("Wrong answer");
+
+    const newPin = prompt("Enter NEW 6-digit PIN:");
+    if (!newPin || newPin.length !== 6 || isNaN(newPin)) {
+      return alert("PIN must be exactly 6 digits");
+    }
+    correctPIN = newPin;
+    localStorage.setItem("lockerPIN", newPin);
+    alert("PIN reset successful");
+  }
+
+  function changePIN() {
+    const oldPin = prompt("Enter current PIN:");
+    if (oldPin !== correctPIN) return alert("Wrong PIN");
+
+    const newPin = prompt("Enter NEW 6-digit PIN:");
+    if (!newPin || newPin.length !== 6 || isNaN(newPin)) {
+      return alert("PIN must be exactly 6 digits");
+    }
+    correctPIN = newPin;
+    localStorage.setItem("lockerPIN", newPin);
+    alert("PIN changed successfully");
+  }
+
+  function saveFile() {
+    const input = document.getElementById("fileInput");
+    if (!input.files.length) return;
+
+    const file = input.files[0];
+    const reader = new FileReader();
+
+    reader.onload = function () {
+      const files = JSON.parse(localStorage.getItem("lockerFiles") || "[]");
+      files.push({ name: file.name, data: reader.result });
+      localStorage.setItem("lockerFiles", JSON.stringify(files));
+      loadFiles();
+    };
+
+    reader.readAsDataURL(file);
+    input.value = "";
+  }
+
+  function loadFiles() {
+    const list = document.getElementById("fileList");
+    list.innerHTML = "";
+    const files = JSON.parse(localStorage.getItem("lockerFiles") || "[]");
+
+    files.forEach(file => {
+      const div = document.createElement("div");
+      div.className = "file";
+      div.innerHTML = `📄 ${file.name} <a href="${file.data}" download>Download</a>`;
+      list.appendChild(div);
+    });
+  }
+</script>
+</body>
+</html>
